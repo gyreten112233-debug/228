@@ -1,14 +1,38 @@
-const readline = require('readline');
+const readline = require('node:readline');
+const parseNumber = require('./index');
+const operations = new Map([
+    ['2', require('./feature-add')],
+    ['3', require('./feature-subtract')],
+    ['4', require('./feature-divide')],
+    ['5', require('./feature-power')],
+    ['6', require('./feature-multiply')],
+]);
 
-const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
-});
-
-console.log("=== МЕНЮ КАЛЬКУЛЯТОРА ===");
-console.log("1. Ввести два числа");
-console.log("2. Выполнить сложение");
-console.log("3. Выполнить вычитание");
-console.log("4. Выполнить деление");
-console.log("5. Возвести число в степень");
-console.log("0. Выход");
+async function main() {
+    const rl = readline.createInterface({input: process.stdin});
+    const lines = rl[Symbol.asyncIterator]();
+    async function ask(prompt) {
+        console.log(prompt);
+        return (await lines.next()).value;
+    }
+    let numbers;
+    try {
+        while (true) {
+            const key = await ask('1 Ввод | 2 Сложение | 3 Вычитание | 4 Деление | 5 Степень | 6 Умножение | 0 Выход');
+            if (key === undefined || key === '0') break;
+            if (key === '1') {
+                try {
+                    const a = parseNumber((await ask('Первое число')) ?? '');
+                    const b = parseNumber((await ask('Второе число')) ?? '');
+                    numbers = [a, b];
+                } catch (error) {
+                    numbers = undefined;
+                    console.log(error.message);
+                }
+            } else if (!operations.has(key)) console.log('Нет такого пункта');
+            else if (!numbers) console.log('Сначала введите числа');
+            else operations.get(key)(...numbers);
+        }
+    } finally { rl.close(); }
+}
+main();
